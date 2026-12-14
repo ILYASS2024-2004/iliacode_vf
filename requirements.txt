@@ -1,0 +1,17 @@
+# Dependances communes ILIACode
+fastapi
+uvicorn
+pydantic
+python-dotenv
+httpx
+requests
+pytest
+numpy
+chromadb
+rank-bm25
+sentence-transformers
+transformers
+torch
+peft
+accelerate
+datasets
