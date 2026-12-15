@@ -189,3 +189,39 @@ Chaque équipe travaille d'abord sur une **version de départ** (le modèle `Qwe
 | **B4 (Agent & 5 Outils)** | Appelle le vLLM de **B2** sur le modèle de base + une fausse fonction `search_rag()` qui renvoie 2 textes d'exemple | Quand **B2** et **B3** finissent : changer **1 ligne d'import** (`from brique3_rag.rag_service import search_rag`) et mettre à jour `URL_COLAB_VLLM` dans `.env`. |
 | **B5 (Sécu & Éval)** | Code `garde_entree.py`, `canari.py`, les 20 attaques et les 48 tickets dès que `depot_entreprise/` existe | Quand **B1 → B4** finissent : **0 ligne de logique à changer**, il suffit de lancer `python attaquer.py` et `python evaluer.py` sur la vraie chaîne ! |
 | **B6 (Backend + Front)** | Développe toute l'interface et FastAPI avec un interrupteur `USE_MOCKS = True` (renvoie de fausses réponses rapides) | Quand **B1 → B5** finissent : changer **1 seule ligne** dans `shared/config.py` (`USE_MOCKS = False`) pour activer tous les vrais appels Python B1, B3, B4, B5 et Colab B2 ! |
+
+
+---
+
+## 8. Mode d'Emploi Rapide pour Démarrer (Pour les 27 Étudiants)
+
+1. **Cloner le projet et créer son environnement :**
+   ```bash
+   git clone https://github.com/ILYASS2024-2004/iliacode_vf.git
+   cd iliacode_vf
+   python -m venv .venv
+   .venv\Scripts\activate          # Windows (ou source .venv/bin/activate sur Linux/Mac)
+   pip install -r requirements.txt
+   ```
+   *(Les équipes **B1** et **B2** sur Google Colab installent aussi `requirements_colab.txt`.)*
+
+2. **Créer sa branche de travail** *(pour éviter les conflits entre les 6 groupes)* :
+   ```bash
+   git checkout -b brique1_nlp      # chacun met le nom de sa brique (brique1_nlp .. brique6_platform)
+   ```
+
+3. **Lire ses consignes et remplir ses fichiers `# A implementer` :**
+   - Ouvrir `README.md` (son rôle + ses jours) et `STRUCTURE_FICHIERS.md` (la liste exacte de ses fichiers).
+   - Lire `shared/schemas.py` et `shared/config.py` pour garder **exactement les mêmes noms de champs**.
+   - Remplir ses fichiers `.py` / `.ipynb` / `.json` (ou proposer son Frontend librement dans `brique6_platform/frontend/`).
+
+4. **Tester puis envoyer sur sa branche :**
+   ```bash
+   pytest -v
+   git add .
+   git commit -m "Brique X : ..."
+   git push -u origin briqueX_...
+   ```
+
+> [!WARNING]
+> **Souveraineté Git :** ne jamais pousser `.env`, `.venv/` ni les gros poids de modèles (`.safetensors`, `moteur_darija/`, `lora_iliacode/`, `moteur_darija_gptq/`) sur GitHub.
