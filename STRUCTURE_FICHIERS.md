@@ -28,7 +28,7 @@
 | **3** | J8 → J10 | 3 jours | `brique3_rag/` | **4** | Dépôt démo, découpage 450 tokens, **ChromaDB + BM25 + RRF**, filtre droits **ACL**, `recall@3` |
 | **4** | J11 → J13 | 3 jours | `brique4_agent/` | **4** | Prompt système, assembleur 8 192 tokens, boucle Agent JSON et **5 outils sécurisés** |
 | **5** | J14 → J16 | 3 jours | `brique5_sec_eval/` | **5** | Bouclier anti-attaques OWASP, Canari, **20 attaques** & **48 tickets** (`metrics_*.json`) |
-| **6** | J17 → J21 | 5 jours | `brique6_platform/` | **5** | **Site Web Complet** : Backend FastAPI + Routeur IA d'intention + Frontend IDE, Chat, Mode X-Ray & Dashboard |
+| **6** | J17 → J21 | 5 jours | `brique6_platform/` | **5** | **Site Web Complet** : Backend FastAPI + Routeur IA + Mémoire résumée asynchrone + Frontend IDE, Chat & Dashboard |
 
 ---
 
@@ -107,9 +107,9 @@ iliacode_vf/
 ├── brique4_agent/                         # [4 pers. | J11 -> J13] Agent IA & 5 Outils Sécurisés
 │   ├── __init__.py
 │   ├── prompt_systeme.py                  # Étudiant 4.1 : règles strictes (citations, refus, emplacement Canari)
-│   ├── assembleur.py                      # Étudiant 4.1 : comptage tokens sous budget 8192t + jauge %
+│   ├── assembleur.py                      # Étudiant 4.1 : budget 8192t (System fixe + Résumé mémoire + RAG + Question)
 │   ├── schemas_json.py                    # Étudiant 4.2 : schémas JSON stricts (appel outil vs réponse finale)
-│   ├── agent.py                           # Étudiant 4.2 : boucle ReAct (max 5 tours, T=0.1, émission traces X-Ray)
+│   ├── agent.py                           # Étudiant 4.2 : boucle ReAct (max 5 tours, T=0.1)
 │   ├── outils.py                          # Étudiants 4.3 & 4.4 : exécuteur sécurisé des 5 outils + garde-fous chemins
 │   └── tests/
 │       ├── test_assembleur.py             # Tests pytest : respect du budget 8192 tokens
@@ -136,11 +136,12 @@ iliacode_vf/
     ├── backend/                           # Étudiants 6.1 & 6.2 (FastAPI Python)
     │   ├── __init__.py
     │   ├── main.py                        # Point d'entrée FastAPI + CORS + enregistrement des routes
-    │   ├── orchestrateur.py               # Chaîne complète : B1 -> B5 Garde -> router_intention -> B4 Agent -> Audit
+    │   ├── orchestrateur.py               # Chaîne complète : B1 -> B5 Garde -> router_intention -> memory_manager -> B4 Agent -> Audit
     │   ├── router_intention.py            # Classifieur IA FR/EN/Darija détectant le type de demande (-> reglages.json)
+    │   ├── memory_manager.py              # Mémoire résumée asynchrone par utilisateur/rôle (BackgroundTasks -> vLLM -> JSON)
     │   ├── rbac.py                        # Gestion des 4 rôles (dev, testeur, stagiaire, admin)
     │   ├── audit.py                       # Écriture Journal d'audit (audit.jsonl) & Archives réponses (archives.jsonl)
-    │   ├── routes_chat.py                 # POST /api/chat/stream (streaming SSE tokens + événements X-Ray)
+    │   ├── routes_chat.py                 # POST /api/chat/stream (streaming SSE + mise à jour asynchrone de la mémoire)
     │   ├── routes_repo.py                 # GET /api/repo/tree & /api/repo/file (soumis à ACL !) + POST /api/repo/pytest
     │   ├── routes_metrics.py              # GET /api/metrics/eval, /security, /audit + POST /api/redteam/run
     │   ├── logs/                          # (Ignoré par Git) audit.jsonl et archives.jsonl
@@ -205,7 +206,7 @@ iliacode_vf/
 | Fichier | Personne | Ce qu'il faut implémenter dedans |
 | :--- | :---: | :--- |
 | `prompt_systeme.py` | 4.1 | `construire_prompt_systeme(canari)` : définit les règles (faits du dépôt uniquement, citation obligatoire `fichier:lignes`, refus honnête, insertion du Canari en fin de prompt). |
-| `assembleur.py` | 4.1 | `assembler_fenetre(system, passages, historique, question, max_tokens=8192)` : compte les tokens par zone, tronque proprement si besoin et renvoie les statistiques de budget pour X-Ray. |
+| `assembleur.py` | 4.1 | `assembler_fenetre(system, resume_memoire, passages, historique, question, max_tokens=8192)` : garde le System Prompt fixe en tête (Cache KV), insère juste après le bloc `[RÉSUMÉ DE LA CONVERSATION]` (~200–250 tokens), puis les passages RAG et les 2 derniers échanges. |
 | `schemas_json.py` | 4.2 | Définit le JSON Schema strict autorisant uniquement 2 formats : `{"type": "outil", "nom": ..., "args": {...}}` ou `{"type": "reponse", "texte": ..., "sources": [...]}`. |
 | `agent.py` | 4.2 | `run_agent(query, role, type_demande, on_event=None)` : boucle ReAct (max 5 tours, appelle `client_vllm.demander()` avec `T=0.1` et `guided_json`, exécute l'outil via `outils.py`, réinjecte l'observation et émet les événements temps réel). |
 | `outils.py` | 4.3 & 4.4 | Implémente `executer_outil(nom, args, role)` borné strictement aux **5 outils sécurisés** (`chercher_dans_depot`, `lire_fichier` avec ACL et blocage `..`, `lancer_tests` pytest timeout 10s, `analyser_code`, `proposer_correction` générant un Diff unifié sans écraser le disque). |
@@ -226,11 +227,12 @@ iliacode_vf/
 | Fichier | Personne | Ce qu'il faut implémenter dedans |
 | :--- | :---: | :--- |
 | `backend/main.py` | 6.1 & 6.2 | Application FastAPI, configuration CORS (`http://localhost:3000`), montage des routeurs, healthcheck du pont Colab. |
-| `backend/orchestrateur.py` | 6.1 & 6.2 | Enchaîne la pipeline complète en imports Python directs : `B1 preprocess()` → `B5 check_input()` → `router_intention` → `B4 run_agent()` (qui utilise `B3 search_rag()` + `B2 client_vllm`) → `audit.log()` et diffuse chaque étape en événements SSE. |
+| `backend/orchestrateur.py` | 6.1 & 6.2 | Enchaîne la pipeline complète en imports Python directs : `B1 preprocess()` → `B5 check_input()` → `router_intention` → `memory_manager.get_memory()` → `B4 run_agent()` (qui utilise `B3 search_rag()` + `B2 client_vllm`) → `audit.log()` + déclenche le résumé mémoire en arrière-plan. |
 | `backend/router_intention.py` | 6.1 & 6.2 | **Classifieur IA d'intention** (embeddings `Qwen3-Embedding-0.6B` ou appel rapide LLM) qui détecte automatiquement en FR/EN/Darija le type de demande (`fonction`, `tests`, `explication`, `agent_outil`) pour appliquer la bonne température dans `reglages.json`. |
+| `backend/memory_manager.py` | 6.1 & 6.2 | **Mémoire résumée asynchrone (*Rolling Summary*)** : après chaque réponse, lance en tâche de fond (`BackgroundTasks`) un appel court au même serveur vLLM (`T=0.1, max_tokens=200`) pour résumer la conversation (~150 mots) et le stocker par utilisateur & rôle dans `logs/sessions/memory_{user_id}_{role}.json` (étanchéité ACL). |
 | `backend/rbac.py` & `audit.py` | 6.1 & 6.2 | Validation des 4 rôles (`dev`, `testeur`, `stagiaire`, `admin`) + écriture dans `logs/audit.jsonl` (chaque appel outil/blocage) et `logs/archives.jsonl` (réponses scannées par le Canari B5). |
 | `backend/routes_chat.py`, `routes_repo.py`, `routes_metrics.py` | 6.1 & 6.2 | Endpoints REST & SSE : `POST /api/chat/stream`, `GET /api/repo/tree`, `GET /api/repo/file` (protégé par ACL), `POST /api/repo/pytest`, `GET /api/metrics/eval`, `GET /api/metrics/security`, `GET /api/audit/logs`, `POST /api/redteam/run`. |
-| `frontend/A_LIRE_FRONTEND.txt` | 6.3, 6.4 & 6.5 | **Carte blanche** (*« À vous de proposer comme vous voulez ! »*) : choix libre du framework (Next.js, React+Vite, Vue...) pour créer l'IDE/Éditeur + Chat FR/EN/Darija + sélecteur RBAC + Mode X-Ray + Dashboard connecté à `http://localhost:8000`. |
+| `frontend/A_LIRE_FRONTEND.txt` | 6.3, 6.4 & 6.5 | **Carte blanche** (*« À vous de proposer comme vous voulez ! »*) : choix libre du framework (Next.js, React+Vite, Vue...) pour créer l'IDE/Éditeur + Chat FR/EN/Darija + sélecteur RBAC + gestion des sessions/mémoire résumée + Dashboard connecté à `http://localhost:8000`. |
 
 ---
 
