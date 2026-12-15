@@ -1,6 +1,7 @@
-# Dependances communes ILIACode
+# Dependances legeres pour tous les PC locaux (.venv)
 fastapi
 uvicorn
+sse-starlette
 pydantic
 python-dotenv
 httpx
@@ -10,8 +11,4 @@ numpy
 chromadb
 rank-bm25
 sentence-transformers
-transformers
-torch
-peft
-accelerate
-datasets
+ruff

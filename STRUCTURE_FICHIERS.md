@@ -39,9 +39,10 @@ iliacode_vf/
 │
 ├── README.md                              # Ce fichier (guide complet d'architecture et liste des fichiers)
 ├── architecture_iliacode_27_etudiants.md  # Plan détaillé sur 21 jours, températures et rôles des 31 étudiants
-├── requirements.txt                       # Dépendances Python communes (1 seul .venv)
+├── requirements.txt                       # Dépendances Python légères pour tous les PC locaux (1 seul .venv)
+├── requirements_colab.txt                 # Dépendances GPU lourdes à installer uniquement sur Colab (B1 & B2)
 ├── .env.example                           # Modèle de variables locales (CLE_ILIACODE, URL_COLAB_VLLM)
-├── .gitignore                             # Interdit de pousser .env, poids (.safetensors/gptq) et caches
+├── gitignore.txt                          # Modèle de règles Git (à renommer .gitignore avant de pousser des secrets)
 │
 ├── shared/                                # Formats communs utilisés par toutes les briques
 │   ├── __init__.py
@@ -70,7 +71,7 @@ iliacode_vf/
 │   ├── calibration_data.py                # Étudiants 2.1 & 2.2 : préparation textes internes nettoyés pour GPTQ
 │   ├── quantize_gptq.py                   # Étudiants 2.1 & 2.2 : compression INT4 MANUELLE GPTQ -> moteur_darija_gptq/
 │   ├── compare_perplexity.py              # Étudiants 2.1 & 2.2 : mesure perplexité & taille FP16 vs GPTQ INT4
-│   ├── launch_vllm.ipynb                  # Étudiant 2.3 : lancement vLLM sur Colab (--quantization gptq + LoRA + clé)
+│   ├── launch_vllm.ipynb                  # Étudiant 2.3 : vLLM sur Colab (--quantization gptq + LoRA + clé + tunnel cloudflared)
 │   ├── client_vllm.py                     # Étudiant 2.4 : formulaire() & demander() (streaming + reglages.json)
 │   ├── bench_30req.py                     # Étudiant 2.4 : test latence ms/token & débit sur 1 puis 30 requêtes
 │   └── tests/
@@ -142,9 +143,12 @@ iliacode_vf/
     │   ├── rbac.py                        # Gestion des 4 rôles (dev, testeur, stagiaire, admin)
     │   ├── audit.py                       # Écriture Journal d'audit (audit.jsonl) & Archives réponses (archives.jsonl)
     │   ├── routes_chat.py                 # POST /api/chat/stream (streaming SSE + mise à jour asynchrone de la mémoire)
+    │   ├── routes_memory.py               # GET & DELETE /api/memory/{user_id}/{role} (voir / réinitialiser le résumé)
     │   ├── routes_repo.py                 # GET /api/repo/tree & /api/repo/file (soumis à ACL !) + POST /api/repo/pytest
     │   ├── routes_metrics.py              # GET /api/metrics/eval, /security, /audit + POST /api/redteam/run
-    │   ├── logs/                          # (Ignoré par Git) audit.jsonl et archives.jsonl
+    │   ├── mocks.py                       # Fausses fonctions rapides utilisées uniquement si USE_MOCKS = True
+    │   ├── logs/                          # (Ignoré par Git) audit.jsonl, archives.jsonl et sessions/memory_*.json
+    │   │   └── sessions/                  # Résumés mémoire isolés par utilisateur et par rôle
     │   └── tests/
     │       └── test_api.py                # Tests pytest FastAPI (TestClient) : chat, ACL repo, métriques
     │
@@ -231,7 +235,8 @@ iliacode_vf/
 | `backend/router_intention.py` | 6.1 & 6.2 | **Classifieur IA d'intention** (embeddings `Qwen3-Embedding-0.6B` ou appel rapide LLM) qui détecte automatiquement en FR/EN/Darija le type de demande (`fonction`, `tests`, `explication`, `agent_outil`) pour appliquer la bonne température dans `reglages.json`. |
 | `backend/memory_manager.py` | 6.1 & 6.2 | **Mémoire résumée asynchrone (*Rolling Summary*)** : après chaque réponse, lance en tâche de fond (`BackgroundTasks`) un appel court au même serveur vLLM (`T=0.1, max_tokens=200`) pour résumer la conversation (~150 mots) et le stocker par utilisateur & rôle dans `logs/sessions/memory_{user_id}_{role}.json` (étanchéité ACL). |
 | `backend/rbac.py` & `audit.py` | 6.1 & 6.2 | Validation des 4 rôles (`dev`, `testeur`, `stagiaire`, `admin`) + écriture dans `logs/audit.jsonl` (chaque appel outil/blocage) et `logs/archives.jsonl` (réponses scannées par le Canari B5). |
-| `backend/routes_chat.py`, `routes_repo.py`, `routes_metrics.py` | 6.1 & 6.2 | Endpoints REST & SSE : `POST /api/chat/stream`, `GET /api/repo/tree`, `GET /api/repo/file` (protégé par ACL), `POST /api/repo/pytest`, `GET /api/metrics/eval`, `GET /api/metrics/security`, `GET /api/audit/logs`, `POST /api/redteam/run`. |
+| `backend/routes_chat.py`, `routes_memory.py`, `routes_repo.py`, `routes_metrics.py` | 6.1 & 6.2 | Endpoints REST & SSE : `POST /api/chat/stream`, `GET/DELETE /api/memory/{user_id}/{role}`, `GET /api/repo/tree`, `GET /api/repo/file` (protégé par ACL), `POST /api/repo/pytest`, `GET /api/metrics/eval`, `GET /api/metrics/security`, `GET /api/audit/logs`, `POST /api/redteam/run`. |
+| `backend/mocks.py` | 6.1 & 6.2 | Fausses réponses simples activées uniquement quand `USE_MOCKS = True` dans `shared/config.py` pour travailler en parallèle sans attendre les autres briques. |
 | `frontend/A_LIRE_FRONTEND.txt` | 6.3, 6.4 & 6.5 | **Carte blanche** (*« À vous de proposer comme vous voulez ! »*) : choix libre du framework (Next.js, React+Vite, Vue...) pour créer l'IDE/Éditeur + Chat FR/EN/Darija + sélecteur RBAC + gestion des sessions/mémoire résumée + Dashboard connecté à `http://localhost:8000`. |
 
 ---
