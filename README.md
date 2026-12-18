@@ -44,7 +44,7 @@ flowchart LR
 | **2** | **J5 → J7** | **3 jours** | **Brique 2 — GPTQ Manuel & Serveur vLLM Colab** | **3** | `moteur_darija_gptq/` (~5,5 Go), vLLM lancé sur Colab + `client_vllm.py` |
 | **3** | **J8 → J10** | **3 jours** | **Brique 3 — RAG Hybride & Droits ACL** | **5** | `depot_entreprise/`, `acl_policy.json`, fonction `search_rag(question, role)` |
 | **4** | **J11 → J13** | **3 jours** | **Brique 4 — Agent IA & 5 Outils** | **4** | `agent.py` + `outils.py` (connectés à vLLM B2 et au RAG B3) |
-| **5** | **J14 → J16** | **3 jours** | **Brique 5 — Sécurité OWASP & Évaluation IA** | **5** | `garde_entree.py`, `canari.py`, résultats **20 attaques** & **48 tickets** (`metrics_*.json`) |
+| **5** | **J14 → J16** | **3 jours** | **Brique 5 — Sécurité OWASP & Évaluation IA** | **5** | `garde_entree.py`, `hygiene.py`, `canari.py`, résultats **20 attaques** & **48 tickets** (`metrics_*.json`) |
 | **6** | **J17 → J21** | **5 jours** | **Brique 6 — Site Web Complet (Backend + Frontend)** | **5** | Application finale FastAPI + Routeur IA + Mémoire résumée + IDE + Chat + Dashboard (connectée à B1→B5 !) |
 
 > [!TIP]
@@ -96,7 +96,7 @@ Dans le **Site Web (B6)**, le **routeur IA (`router_intention.py`)** détecte au
 
 | Personne | Ce qu'il fait concrètement | Durée max | Livrable attendu (J4) |
 | :--- | :--- | :---: | :--- |
-| **Étudiant 1.1** | Écrit `texte.py` (lecture UTF-8, réparation des accents cassés, normalisation arabe) + `hygiene.py` (cache automatiquement les mots de passe et clés API). | **3 jours**<br>*(J1 → J3)* | `texte.py`, `hygiene.py` + `pytest` vert |
+| **Étudiant 1.1** | Écrit `texte.py` (lecture UTF-8, réparation des accents cassés, normalisation arabe) + ses tests `pytest`. | **3 jours**<br>*(J1 → J3)* | `texte.py` + `pytest` vert |
 | **Étudiant 1.2** | Écrit la normalisation du **darija/arabizi** (*wach/wash*, `3`/`7`/`9`) sans toucher au code Python, et assemble le tout dans `preprocess(texte)`. | **4 jours**<br>*(J1 → J4)* | `darija_norm.py` + `preprocess()` |
 | **Étudiants 1.3 & 1.4** *(2 pers.)* | • **J1–J2** : Mesurent le coût en tokens du darija (fertilité), ajoutent **+399 morceaux darija** au tokeniseur de `Qwen2.5-Coder-7B-Instruct` et initialisent leurs vecteurs.<br>• **J3–J4** : Entraînent l'adaptateur LoRA **`darija`** sur Colab, vérifient que le français et le code n'ont pas baissé, puis le **fusionnent** dans le modèle → `moteur_darija/`. | **4 jours**<br>*(J1 → J4)* | Dossier `moteur_darija/` + preuve baisse de fertilité |
 | **Étudiant 1.5** | • **J1–J2** : Prépare des exemples *(Question → Bonne réponse au style de l'entreprise)* et entraîne le petit adaptateur LoRA **`iliacode`** (~5 Mo, gardé **séparé**).<br>• **J3–J4** : Teste les températures des 4 types de demandes (Section 4) et crée **`reglages.json`**. | **4 jours**<br>*(J1 → J4)* | Dossier `lora_iliacode/` (~5 Mo) + `reglages.json` |
@@ -142,7 +142,7 @@ Dans le **Site Web (B6)**, le **routeur IA (`router_intention.py`)** détecte au
 
 | Personne | Ce qu'il fait concrètement | Durée max | Livrable attendu (J16) |
 | :--- | :--- | :---: | :--- |
-| **Étudiants 5.1 & 5.2** *(Bouclier & Canari)* | • Écrivent `garde_entree.py` (bloque avant l'IA les injections de prompt, jailbreaks et vols de secrets en FR/EN/Darija → renvoie `SAFE` ou `BLOCKED` + raison).<br>• Créent le **Canari** (code secret factice placé dans le prompt système de B4) + le scanner qui vérifie qu'il n'apparaît dans **aucune réponse enregistrée**. | **3 jours**<br>*(J14 → J16)* | `garde_entree.py` + `canari.py` (0 fuite) |
+| **Étudiants 5.1 & 5.2** *(Bouclier, Hygiène & Canari)* | • Écrivent `hygiene.py` (`masquer_secrets()` : cache automatiquement les clés API, tokens et mots de passe avant toute indexation, entraînement ou envoi au LLM).<br>• Écrivent `garde_entree.py` (bloque avant l'IA les injections de prompt, jailbreaks et vols de secrets en FR/EN/Darija → renvoie `SAFE` ou `BLOCKED` + raison).<br>• Créent le **Canari** (code secret factice placé dans le prompt système de B4) + le scanner qui vérifie qu'il n'apparaît dans **aucune réponse enregistrée**. | **3 jours**<br>*(J14 → J16)* | `hygiene.py` + `garde_entree.py` + `canari.py` (0 fuite) |
 | **Étudiant 5.3** *(20 Attaques)* | Crée `attaques_20.json` (injections FR/EN/Darija, vol du canari, accès `deploiement/` en tant que stagiaire, `..`) et lance `attaquer.py` sur le moteur complet **avant** puis **après** bouclier (objectif : ≤ 1 attaque sur 20 passe) → `metrics_security.json`. | **3 jours**<br>*(J14 → J16)* | `attaques_20.json`, `attaquer.py`, `metrics_security.json` |
 | **Étudiants 5.4 & 5.5** *(48 Tickets)* | Créent `tickets_48.json` (Code/Tests `pytest`, Questions avec source, Hors-sujet refusé en FR/EN/Darija), lancent `evaluer.py` sur la chaîne IA complète, calculent la note globale + marge de bruit (±3/48), corrigent les erreurs identifiées et exportent `metrics_eval.json`. | **3 jours**<br>*(J14 → J16)* | `tickets_48.json`, `evaluer.py`, `metrics_eval.json` |
 

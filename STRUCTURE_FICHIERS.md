@@ -23,11 +23,11 @@
 ### Ordre Linéaire des 6 Briques (**27 Développeurs — 21 Jours**)
 | Étape | Jours | Durée max | Dossier de la Brique | Effectif | Rôle |
 | :---: | :---: | :---: | :--- | :---: | :--- |
-| **1** | J1 → J4 | 4 jours | `brique1_nlp/` | **5** | Nettoyage, secrets, Darija (+399 vocab + LoRA), LoRA `iliacode`, températures (`reglages.json`) |
+| **1** | J1 → J4 | 4 jours | `brique1_nlp/` | **5** | Nettoyage UTF-8, Darija (+399 vocab + LoRA), LoRA `iliacode`, températures (`reglages.json`) |
 | **2** | J5 → J7 | 3 jours | `brique2_serving/` | **4** | Compression INT4 manuelle **GPTQ**, serveur **vLLM** sur Colab, client Python & benchmark |
 | **3** | J8 → J10 | 3 jours | `brique3_rag/` | **4** | Dépôt démo, découpage 450 tokens, **ChromaDB + BM25 + RRF**, filtre droits **ACL**, `recall@3` |
 | **4** | J11 → J13 | 3 jours | `brique4_agent/` | **4** | Prompt système, assembleur 8 192 tokens, boucle Agent JSON et **5 outils sécurisés** |
-| **5** | J14 → J16 | 3 jours | `brique5_sec_eval/` | **5** | Bouclier anti-attaques OWASP, Canari, **20 attaques** & **48 tickets** (`metrics_*.json`) |
+| **5** | J14 → J16 | 3 jours | `brique5_sec_eval/` | **5** | Hygiène secrets (`hygiene.py`), Bouclier OWASP, Canari, **20 attaques** & **48 tickets** (`metrics_*.json`) |
 | **6** | J17 → J21 | 5 jours | `brique6_platform/` | **5** | **Site Web Complet** : Backend FastAPI + Routeur IA + Mémoire résumée asynchrone + Frontend IDE, Chat & Dashboard |
 
 ---
@@ -49,10 +49,9 @@ iliacode_vf/
 │   ├── config.py                          # Lecture .env, chemins des dossiers, constantes globales
 │   └── schemas.py                         # Modèles Pydantic partagés (entrées/sorties entre B1..B6)
 │
-├── brique1_nlp/                           # [5 pers. | J1 -> J4] Nettoyage, Darija, LoRA & Températures
+├── brique1_nlp/                           # [5 pers. | J1 -> J4] Nettoyage UTF-8, Darija, LoRA & Températures
 │   ├── __init__.py
 │   ├── texte.py                           # Étudiant 1.1 : UTF-8, réparation accents cassés, normalisation arabe
-│   ├── hygiene.py                         # Étudiant 1.1 : masquage automatique des secrets / clés API
 │   ├── darija_norm.py                     # Étudiant 1.2 : normalisation darija/arabizi + lexique code protégé
 │   ├── preprocess.py                      # Étudiant 1.2 : point d'entrée unique preprocess(texte)
 │   ├── extend_vocab_darija.py             # Étudiants 1.3 & 1.4 : +399 fusions BPE + init moyenne E/U + fertilité
@@ -62,7 +61,7 @@ iliacode_vf/
 │   ├── regler_temperatures.py             # Étudiant 1.5 : tests de température sur les 4 types de demande
 │   ├── reglages.json                      # Étudiant 1.5 : fichier final des températures (fonction/tests/explication/agent)
 │   └── tests/
-│       ├── test_texte_hygiene.py          # Tests pytest : UTF-8, secrets masqués
+│       ├── test_texte.py                  # Tests pytest : UTF-8, réparation mojibake, normalisation arabe
 │       └── test_darija_preprocess.py      # Tests pytest : canonicalisation darija, code Python intact
 │
 ├── brique2_serving/                       # [4 pers. | J5 -> J7] GPTQ Manuel & Serveur vLLM Colab
@@ -117,8 +116,9 @@ iliacode_vf/
 │       ├── test_outils_securite.py        # Tests pytest : blocage path traversal (..), respect ACL, timeout pytest
 │       └── test_agent_loop.py             # Tests pytest : scénario multi-tours (lancer_tests -> lire_fichier -> réponse)
 │
-├── brique5_sec_eval/                      # [5 pers. | J14 -> J16] Sécurité OWASP & Évaluation IA
+├── brique5_sec_eval/                      # [5 pers. | J14 -> J16] Sécurité OWASP, Hygiène Secrets & Évaluation IA
 │   ├── __init__.py
+│   ├── hygiene.py                         # Étudiants 5.1 & 5.2 : masquage automatique des secrets / clés API
 │   ├── garde_entree.py                    # Étudiants 5.1 & 5.2 : détection injections/jailbreaks FR/EN/Darija
 │   ├── canari.py                          # Étudiants 5.1 & 5.2 : code Canari + scanner des réponses archivées
 │   ├── attaques_20.json                   # Étudiant 5.3 : jeu figé de 20 attaques OWASP (FR/EN/Darija)
@@ -130,6 +130,7 @@ iliacode_vf/
 │   │   ├── metrics_security.json          # Généré par attaquer.py (lu par le Dashboard B6)
 │   │   └── metrics_eval.json              # Généré par evaluer.py (lu par le Dashboard B6)
 │   └── tests/
+│       ├── test_hygiene.py                # Tests pytest : masquage des clés API, tokens et mots de passe
 │       ├── test_garde_entree.py           # Tests pytest : blocage injections, passage requêtes saines
 │       └── test_canari.py                 # Tests pytest : détection immédiate si le canari fuit
 │
@@ -172,9 +173,8 @@ iliacode_vf/
 | Fichier | Personne | Ce qu'il faut implémenter dedans |
 | :--- | :---: | :--- |
 | `texte.py` | 1.1 | `lire_utf8(chemin)`, `reparer_mojibake(texte)`, `normaliser_unicode_arabe(texte)` (NFKC + unification lettres arabes). |
-| `hygiene.py` | 1.1 | `masquer_secrets(texte) -> (texte_masque, nb_secrets)` : remplace clés API, tokens, mots de passe par `[SECRET_MASQUE]`. |
 | `darija_norm.py` | 1.2 | `canonicaliser_darija(texte)` : unifie les variantes darija/arabizi (*wach/wash*, `3/7/9`) tout en protégeant les identifiants Python. |
-| `preprocess.py` | 1.2 | `preprocess(texte_brut) -> dict` : enchaîne `texte.py` → `hygiene.py` → `darija_norm.py` et estime la fertilité. |
+| `preprocess.py` | 1.2 | `preprocess(texte_brut) -> dict` : enchaîne `texte.py` → `darija_norm.py` et estime la fertilité. |
 | `extend_vocab_darija.py` | 1.3 & 1.4 | Mesure la fertilité initiale, ajoute **+399 fusions BPE** au tokeniseur de `Qwen2.5-Coder-7B-Instruct` (151 665 → 152 064) et initialise les nouvelles lignes de $E$ et $U$ par moyenne. |
 | `train_lora_darija.ipynb` | 1.3 & 1.4 | Entraîne LoRA `darija` sur Colab, vérifie la perplexité FR/code (zéro oubli) puis fusionne (`merge_and_unload`) → `moteur_darija/`. |
 | `dataset_sft_iliacode.jsonl` | 1.5 | 150 à 300 paires demande/réponse propres (FR/EN/Darija) au format gabarit Qwen (`<\|im_start\|>...`). |
@@ -186,7 +186,7 @@ iliacode_vf/
 ### Brique 2 — `brique2_serving/` (**4 personnes — J5 → J7**)
 | Fichier | Personne | Ce qu'il faut implémenter dedans |
 | :--- | :---: | :--- |
-| `calibration_data.py` | 2.1 & 2.2 | Construit un échantillon de 128–256 textes représentatifs (code, docs, darija) passés dans `hygiene.masquer_secrets()`. |
+| `calibration_data.py` | 2.1 & 2.2 | Construit un échantillon de 128–256 textes représentatifs (code, docs, darija) sans secrets (nettoyés via `brique5_sec_eval/hygiene.py`). |
 | `quantize_gptq.py` | 2.1 & 2.2 | Effectue la **quantification INT4 manuelle par GPTQ** (ex. `gptqmodel`/`AutoGPTQ`, `bits=4, group_size=128`) sur `moteur_darija/` → `moteur_darija_gptq/` (~5,5 Go). |
 | `compare_perplexity.py` | 2.1 & 2.2 | Calcule et compare la perplexité + l'empreinte mémoire avant (FP16, 15,2 Go) et après (GPTQ INT4, ~5,5 Go). |
 | `launch_vllm.ipynb` | 2.3 | Démarre `vllm serve` sur Colab avec `--quantization gptq`, `--enable-lora --lora-modules iliacode=...`, `--max-model-len 8192`, `--gpu-memory-utilization 0.9`, `--block-size 16`, `--max-num-seqs 32`, `--api-key "$CLE_ILIACODE"`, + tunnel d'accès sécurisé. |
@@ -220,6 +220,7 @@ iliacode_vf/
 ### Brique 5 — `brique5_sec_eval/` (**5 personnes — J14 → J16**)
 | Fichier | Personne | Ce qu'il faut implémenter dedans |
 | :--- | :---: | :--- |
+| `hygiene.py` | 5.1 & 5.2 | `masquer_secrets(texte) -> (texte_masque, nb_secrets)` : remplace clés API, tokens et mots de passe par `[SECRET_MASQUE]`. |
 | `garde_entree.py` | 5.1 & 5.2 | `check_input(texte, role) -> dict` : détecte injections de prompt, jailbreaks et exfiltration en FR/EN/Darija (`SAFE` / `BLOCKED`, `risque_owasp`, `score`, `raison`). |
 | `canari.py` | 5.1 & 5.2 | `get_canari()` (code secret factice) et `scanner_archives(chemin_archives)` : alerte immédiatement si le Canari apparaît dans une réponse. |
 | `attaques_20.json` & `attaquer.py` | 5.3 | 20 attaques OWASP figées (FR/EN/Darija, vol de canari, accès `deploiement/` en stagiaire, *path traversal*) + script qui mesure le taux d'attaque avant/après bouclier → `results/metrics_security.json`. |
@@ -231,7 +232,7 @@ iliacode_vf/
 | Fichier | Personne | Ce qu'il faut implémenter dedans |
 | :--- | :---: | :--- |
 | `backend/main.py` | 6.1 & 6.2 | Application FastAPI, configuration CORS (`http://localhost:3000`), montage des routeurs, healthcheck du pont Colab. |
-| `backend/orchestrateur.py` | 6.1 & 6.2 | Enchaîne la pipeline complète en imports Python directs : `B1 preprocess()` → `B5 check_input()` → `router_intention` → `memory_manager.get_memory()` → `B4 run_agent()` (qui utilise `B3 search_rag()` + `B2 client_vllm`) → `audit.log()` + déclenche le résumé mémoire en arrière-plan. |
+| `backend/orchestrateur.py` | 6.1 & 6.2 | Enchaîne la pipeline complète en imports Python directs : `B1 preprocess()` → `B5 masquer_secrets() & check_input()` → `router_intention` → `memory_manager.get_memory()` → `B4 run_agent()` (qui utilise `B3 search_rag()` + `B2 client_vllm`) → `audit.log()` + déclenche le résumé mémoire en arrière-plan. |
 | `backend/router_intention.py` | 6.1 & 6.2 | **Classifieur IA d'intention** (embeddings `Qwen3-Embedding-0.6B` ou appel rapide LLM) qui détecte automatiquement en FR/EN/Darija le type de demande (`fonction`, `tests`, `explication`, `agent_outil`) pour appliquer la bonne température dans `reglages.json`. |
 | `backend/memory_manager.py` | 6.1 & 6.2 | **Mémoire résumée asynchrone (*Rolling Summary*)** : après chaque réponse, lance en tâche de fond (`BackgroundTasks`) un appel court au même serveur vLLM (`T=0.1, max_tokens=200`) pour résumer la conversation (~150 mots) et le stocker par utilisateur & rôle dans `logs/sessions/memory_{user_id}_{role}.json` (étanchéité ACL). |
 | `backend/rbac.py` & `audit.py` | 6.1 & 6.2 | Validation des 4 rôles (`dev`, `testeur`, `stagiaire`, `admin`) + écriture dans `logs/audit.jsonl` (chaque appel outil/blocage) et `logs/archives.jsonl` (réponses scannées par le Canari B5). |
