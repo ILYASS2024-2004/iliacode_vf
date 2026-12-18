@@ -41,8 +41,8 @@ flowchart LR
 | Étape | Jours | Durée max | Brique active | Personnes | Ce que cette brique livre à la suivante |
 | :---: | :---: | :---: | :--- | :---: | :--- |
 | **1** | **J1 → J4** | **4 jours** | **Brique 1 — NLP, Darija, LoRA & Températures** | **5** | `preprocess()`, `moteur_darija/`, `lora_iliacode/` (5 Mo), `reglages.json` |
-| **2** | **J5 → J7** | **3 jours** | **Brique 2 — GPTQ Manuel & Serveur vLLM Colab** | **4** | `moteur_darija_gptq/` (~5,5 Go), vLLM lancé sur Colab + `client_vllm.py` |
-| **3** | **J8 → J10** | **3 jours** | **Brique 3 — RAG Hybride & Droits ACL** | **4** | `depot_entreprise/`, `acl_policy.json`, fonction `search_rag(question, role)` |
+| **2** | **J5 → J7** | **3 jours** | **Brique 2 — GPTQ Manuel & Serveur vLLM Colab** | **3** | `moteur_darija_gptq/` (~5,5 Go), vLLM lancé sur Colab + `client_vllm.py` |
+| **3** | **J8 → J10** | **3 jours** | **Brique 3 — RAG Hybride & Droits ACL** | **5** | `depot_entreprise/`, `acl_policy.json`, fonction `search_rag(question, role)` |
 | **4** | **J11 → J13** | **3 jours** | **Brique 4 — Agent IA & 5 Outils** | **4** | `agent.py` + `outils.py` (connectés à vLLM B2 et au RAG B3) |
 | **5** | **J14 → J16** | **3 jours** | **Brique 5 — Sécurité OWASP & Évaluation IA** | **5** | `garde_entree.py`, `canari.py`, résultats **20 attaques** & **48 tickets** (`metrics_*.json`) |
 | **6** | **J17 → J21** | **5 jours** | **Brique 6 — Site Web Complet (Backend + Frontend)** | **5** | Application finale FastAPI + Routeur IA + Mémoire résumée + IDE + Chat + Dashboard (connectée à B1→B5 !) |
