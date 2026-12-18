@@ -13,7 +13,7 @@
 - **Ce qu'on construit** : **ILIACode**, une application web locale (Backend + Frontend) qui aide à coder et tester en **français, anglais et darija/arabizi**, sans envoyer aucune donnée à l'extérieur.
 - **L'effectif (31 étudiants)** :
   - **4 Superviseurs** *(hors des 6 équipes)* : **Ilyass & Yassin**, **Amina**, **Meryam**.
-  - **27 Développeurs** répartis sur **6 Briques** : **`5 + 4 + 4 + 4 + 5 + 5 = 27`**.
+  - **27 Développeurs** répartis sur **6 Briques** : **`5 + 3 + 5 + 4 + 5 + 5 = 27`**.
 - **Les choix techniques simples** :
   - **Modèle** : `Qwen2.5-Coder-7B-Instruct` (version Instruct).
   - **Compression INT4** : faite **manuellement avec GPTQ** sur nos données *(pas de modèle AWQ déjà compressé téléchargé sur Hugging Face)*.
@@ -29,8 +29,8 @@ Chaque brique passe à son tour dans l'ordre logique : **le résultat d'une briq
 ```mermaid
 flowchart LR
     E1["Jours 1 à 4 (4j)<br/>Brique 1 (5 pers.)<br/>Nettoyage, Darija,<br/>LoRA & Températures"]
-    E2["Jours 5 à 7 (3j)<br/>Brique 2 (4 pers.)<br/>Compression GPTQ<br/>& Serveur vLLM Colab"]
-    E3["Jours 8 à 10 (3j)<br/>Brique 3 (4 pers.)<br/>Dépôt démo + RAG<br/>Hybride & Droits ACL"]
+    E2["Jours 5 à 7 (3j)<br/>Brique 2 (3 pers.)<br/>Compression GPTQ<br/>& Serveur vLLM Colab"]
+    E3["Jours 8 à 10 (3j)<br/>Brique 3 (5 pers.)<br/>Dépôt démo + RAG<br/>Hybride & Droits ACL"]
     E4["Jours 11 à 13 (3j)<br/>Brique 4 (4 pers.)<br/>Agent IA &<br/>5 Outils Sécurisés"]
     E5["Jours 14 à 16 (3j)<br/>Brique 5 (5 pers.)<br/>Sécurité OWASP<br/>& Éval 48 Tickets"]
     E6["Jours 17 à 21 (5j)<br/>Brique 6 (5 pers.)<br/>Site Web Complet<br/>Backend + Frontend"]
@@ -103,18 +103,18 @@ Dans le **Site Web (B6)**, le **routeur IA (`router_intention.py`)** détecte au
 
 ---
 
-### Étape 2 — Brique 2 : Compression GPTQ Manuelle & Serveur vLLM Colab (**4 personnes — J5 à J7, max 3 jours**)
+### Étape 2 — Brique 2 : Compression GPTQ Manuelle & Serveur vLLM Colab (**3 personnes — J5 à J7, max 3 jours**)
 *Reçoit `moteur_darija/`, `lora_iliacode/` et `reglages.json` de B1 au Jour 5 matin.*
 
 | Personne | Ce qu'il fait concrètement | Durée max | Livrable attendu (J7) |
 | :--- | :--- | :---: | :--- |
-| **Étudiants 2.1 & 2.2** *(2 pers.)* | • **J5–J6** : Préparent un petit jeu de textes internes (nettoyés sans secrets) et lancent la **compression INT4 manuelle par GPTQ** (`quantize_gptq.py` — **pas de modèle AWQ pré-quantifié HF**) sur `moteur_darija/` → **`moteur_darija_gptq/`** (~5,5 Go au lieu de 15,2 Go).<br>• **J7** : Comparent la perplexité avant/après compression pour prouver que la qualité reste intacte. | **3 jours**<br>*(J5 → J7)* | `quantize_gptq.py`, `moteur_darija_gptq/`, preuve perplexité |
-| **Étudiant 2.3** | Lance **vLLM sur Colab** (`--quantization gptq`, chargement de `lora_iliacode`, sortie JSON forcée, clé secrète `CLE_ILIACODE`) et expose le serveur sur une URL sécurisée. | **3 jours**<br>*(J5 → J7)* | `launch_vllm.ipynb` connecté + refus `401` sans clé |
-| **Étudiant 2.4** | Écrit `client_vllm.py` (fonction `demander()` qui lit `reglages.json` et renvoie le texte en streaming) + `choix_moteur.md` + test de vitesse sur 1 puis 30 requêtes en même temps. | **3 jours**<br>*(J5 → J7)* | `client_vllm.py`, `choix_moteur.md`, rapport vitesse |
+| **Étudiant 2.1** | • **J5–J6** : Prépare un petit jeu de textes internes (nettoyés sans secrets) et lance la **compression INT4 manuelle par GPTQ** (`quantize_gptq.py` — **pas de modèle AWQ pré-quantifié HF**) sur `moteur_darija/` → **`moteur_darija_gptq/`** (~5,5 Go au lieu de 15,2 Go).<br>• **J7** : Compare la perplexité avant/après compression pour prouver que la qualité reste intacte. | **3 jours**<br>*(J5 → J7)* | `quantize_gptq.py`, `moteur_darija_gptq/`, preuve perplexité |
+| **Étudiant 2.2** | Lance **vLLM sur Colab** (`--quantization gptq`, chargement de `lora_iliacode`, sortie JSON forcée, clé secrète `CLE_ILIACODE`) et expose le serveur sur une URL sécurisée (`cloudflared`). | **3 jours**<br>*(J5 → J7)* | `launch_vllm.ipynb` connecté + refus `401` sans clé |
+| **Étudiant 2.3** | Écrit `client_vllm.py` (fonction `demander()` qui lit `reglages.json` et renvoie le texte en streaming) + `choix_moteur.md` + test de vitesse sur 1 puis 30 requêtes en même temps. | **3 jours**<br>*(J5 → J7)* | `client_vllm.py`, `choix_moteur.md`, rapport vitesse |
 
 ---
 
-### Étape 3 — Brique 3 : Mémoire du Projet — RAG Hybride & Droits ACL (**4 personnes — J8 à J10, max 3 jours**)
+### Étape 3 — Brique 3 : Mémoire du Projet — RAG Hybride & Droits ACL (**5 personnes — J8 à J10, max 3 jours**)
 *Construit le projet d'entreprise et le moteur de recherche intelligent.*
 
 | Personne | Ce qu'il fait concrètement | Durée max | Livrable attendu (J10) |
@@ -122,7 +122,8 @@ Dans le **Site Web (B6)**, le **routeur IA (`router_intention.py`)** détecte au
 | **Étudiant 3.1** | Crée le projet démo **`depot_entreprise/`** (~10 fichiers Python métier, tests `pytest` dont 2 tests en échec exprès pour la démo, docs, tickets FR/EN/Darija, dossier secret **`deploiement/`** réservé aux admins) + le fichier des droits **`acl_policy.json`**. | **3 jours**<br>*(J8 → J10)* | `depot_entreprise/` + `acl_policy.json` |
 | **Étudiant 3.2** | Écrit `chunker.py` : découpe les fichiers proprement (par fonction ou section, max 450 tokens, chevauchement 50 tokens) et garde pour chaque morceau sa fiche (`fichier`, `lignes`, `droits`, `empreinte SHA-256` pour ne ré-indexer que ce qui a changé). | **3 jours**<br>*(J8 → J10)* | `chunker.py` + fiches passages |
 | **Étudiant 3.3** | Encode les morceaux avec **`Qwen3-Embedding-0.6B`** (Apache 2.0), construit la base vectorielle **ChromaDB** (recherche par le **sens**) + **BM25** (recherche par **mots exacts** comme `cloturer_ticket`) et combine les deux classements (**RRF**). | **3 jours**<br>*(J8 → J10)* | `index_hybride.py` (ChromaDB + BM25 + RRF) |
-| **Étudiant 3.4** | Ajoute le **filtre ACL** qui retire les fichiers interdits au rôle **AVANT** la recherche, écrit `search_rag(question, role, top_k=3)` et mesure **`recall@3`** sur ~20 questions FR/EN/Darija. | **3 jours**<br>*(J8 → J10)* | `rag_service.py` + scores `recall@3` + test 0 fuite ACL |
+| **Étudiant 3.4** | Ajoute le **filtre ACL** qui retire les fichiers interdits au rôle **AVANT** la recherche, écrit `search_rag(question, role, top_k=3)` et valide les tests `test_rag_acl.py` (0 fuite ACL). | **3 jours**<br>*(J8 → J10)* | `rag_service.py` + test 0 fuite ACL |
+| **Étudiant 3.5** | Construit `paires_gold.json` (~20 questions FR/EN/Darija avec le passage exact attendu) et écrit `eval_recall.py` mesurant **`recall@1`, `recall@3`, `recall@5`** langue par langue (ChromaDB seul vs BM25 seul vs Hybride RRF). | **3 jours**<br>*(J8 → J10)* | `paires_gold.json` + scores `recall@k` |
 
 ---
 

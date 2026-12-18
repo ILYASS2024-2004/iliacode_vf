@@ -1,3 +1,3 @@
-# A implementer (Etudiant 2.4)
+# A implementer (Etudiant 2.3)
 
 Grille de choix en 7 etapes justifiant Qwen2.5-Coder-7B-Instruct.

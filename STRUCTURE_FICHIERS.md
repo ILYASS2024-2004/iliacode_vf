@@ -2,7 +2,7 @@
 
 > **ILIACode** est un copilote souverain de développement et de test logiciel (français, anglais et **darija/arabizi**), construit en **21 jours** par **31 étudiants** (Filière ILIA — ENSA Fès) :
 > - **4 Superviseurs** *(hors des 6 équipes)*
-> - **27 Développeurs** répartis sur **6 Briques** (`5 + 4 + 4 + 4 + 5 + 5 = 27`)
+> - **27 Développeurs** répartis sur **6 Briques** (`5 + 3 + 5 + 4 + 5 + 5 = 27`)
 >
 > **Choix techniques clés :**
 > - Modèle unique : **`Qwen2.5-Coder-7B-Instruct`** (Apache 2.0)
@@ -24,8 +24,8 @@
 | Étape | Jours | Durée max | Dossier de la Brique | Effectif | Rôle |
 | :---: | :---: | :---: | :--- | :---: | :--- |
 | **1** | J1 → J4 | 4 jours | `brique1_nlp/` | **5** | Nettoyage UTF-8, Darija (+399 vocab + LoRA), LoRA `iliacode`, températures (`reglages.json`) |
-| **2** | J5 → J7 | 3 jours | `brique2_serving/` | **4** | Compression INT4 manuelle **GPTQ**, serveur **vLLM** sur Colab, client Python & benchmark |
-| **3** | J8 → J10 | 3 jours | `brique3_rag/` | **4** | Dépôt démo, découpage 450 tokens, **ChromaDB + BM25 + RRF**, filtre droits **ACL**, `recall@3` |
+| **2** | J5 → J7 | 3 jours | `brique2_serving/` | **3** | Compression INT4 manuelle **GPTQ**, serveur **vLLM** sur Colab, client Python & benchmark |
+| **3** | J8 → J10 | 3 jours | `brique3_rag/` | **5** | Dépôt démo, découpage 450 tokens, **ChromaDB + BM25 + RRF**, filtre droits **ACL**, `recall@3` |
 | **4** | J11 → J13 | 3 jours | `brique4_agent/` | **4** | Prompt système, assembleur 8 192 tokens, boucle Agent JSON et **5 outils sécurisés** |
 | **5** | J14 → J16 | 3 jours | `brique5_sec_eval/` | **5** | Hygiène secrets (`hygiene.py`), Bouclier OWASP, Canari, **20 attaques** & **48 tickets** (`metrics_*.json`) |
 | **6** | J17 → J21 | 5 jours | `brique6_platform/` | **5** | **Site Web Complet** : Backend FastAPI + Routeur IA + Mémoire résumée asynchrone + Frontend IDE, Chat & Dashboard |
@@ -64,19 +64,19 @@ iliacode_vf/
 │       ├── test_texte.py                  # Tests pytest : UTF-8, réparation mojibake, normalisation arabe
 │       └── test_darija_preprocess.py      # Tests pytest : canonicalisation darija, code Python intact
 │
-├── brique2_serving/                       # [4 pers. | J5 -> J7] GPTQ Manuel & Serveur vLLM Colab
+├── brique2_serving/                       # [3 pers. | J5 -> J7] GPTQ Manuel & Serveur vLLM Colab
 │   ├── __init__.py
-│   ├── choix_moteur.md                    # Étudiant 2.4 : grille 7 étapes justifiant Qwen2.5-Coder-7B-Instruct
-│   ├── calibration_data.py                # Étudiants 2.1 & 2.2 : préparation textes internes nettoyés pour GPTQ
-│   ├── quantize_gptq.py                   # Étudiants 2.1 & 2.2 : compression INT4 MANUELLE GPTQ -> moteur_darija_gptq/
-│   ├── compare_perplexity.py              # Étudiants 2.1 & 2.2 : mesure perplexité & taille FP16 vs GPTQ INT4
-│   ├── launch_vllm.ipynb                  # Étudiant 2.3 : vLLM sur Colab (--quantization gptq + LoRA + clé + tunnel cloudflared)
-│   ├── client_vllm.py                     # Étudiant 2.4 : formulaire() & demander() (streaming + reglages.json)
-│   ├── bench_30req.py                     # Étudiant 2.4 : test latence ms/token & débit sur 1 puis 30 requêtes
+│   ├── choix_moteur.md                    # Étudiant 2.3 : grille 7 étapes justifiant Qwen2.5-Coder-7B-Instruct
+│   ├── calibration_data.py                # Étudiant 2.1 : préparation textes internes nettoyés pour GPTQ
+│   ├── quantize_gptq.py                   # Étudiant 2.1 : compression INT4 MANUELLE GPTQ -> moteur_darija_gptq/
+│   ├── compare_perplexity.py              # Étudiant 2.1 : mesure perplexité & taille FP16 vs GPTQ INT4
+│   ├── launch_vllm.ipynb                  # Étudiant 2.2 : vLLM sur Colab (--quantization gptq + LoRA + clé + tunnel cloudflared)
+│   ├── client_vllm.py                     # Étudiant 2.3 : formulaire() & demander() (streaming + reglages.json)
+│   ├── bench_30req.py                     # Étudiant 2.3 : test latence ms/token & débit sur 1 puis 30 requêtes
 │   └── tests/
 │       └── test_client_vllm.py            # Tests pytest : format requête, refus 401 sans clé, lecture reglages.json
 │
-├── brique3_rag/                           # [4 pers. | J8 -> J10] Dépôt Démo, RAG Hybride & ACL
+├── brique3_rag/                           # [5 pers. | J8 -> J10] Dépôt Démo, RAG Hybride & ACL
 │   ├── __init__.py
 │   ├── depot_entreprise/                  # Étudiant 3.1 : faux projet d'entreprise partagé
 │   │   ├── tickets/
@@ -97,8 +97,8 @@ iliacode_vf/
 │   ├── chunker.py                         # Étudiant 3.2 : découpage naturel <=450t + 50 overlap + hash SHA-256
 │   ├── index_hybride.py                   # Étudiant 3.3 : Qwen3-Embedding-0.6B + ChromaDB + BM25 + fusion RRF
 │   ├── rag_service.py                     # Étudiant 3.4 : pré-filtre ACL + fonction search_rag(question, role, top_k=3)
-│   ├── paires_gold.json                   # Étudiant 3.4 : ~20 questions FR/EN/Darija avec passage attendu
-│   ├── eval_recall.py                     # Étudiant 3.4 : calcul recall@1, recall@3, recall@5 par langue
+│   ├── paires_gold.json                   # Étudiant 3.5 : ~20 questions FR/EN/Darija avec passage attendu
+│   ├── eval_recall.py                     # Étudiant 3.5 : calcul recall@1, recall@3, recall@5 par langue
 │   ├── data_index/                        # (Ignoré par Git) Base locale ChromaDB, index BM25 et fiches générés en local
 │   └── tests/
 │       ├── test_chunker.py                # Tests pytest : taille <=450t, overlap, hash incrémental
@@ -183,26 +183,26 @@ iliacode_vf/
 
 ---
 
-### Brique 2 — `brique2_serving/` (**4 personnes — J5 → J7**)
+### Brique 2 — `brique2_serving/` (**3 personnes — J5 → J7**)
 | Fichier | Personne | Ce qu'il faut implémenter dedans |
 | :--- | :---: | :--- |
-| `calibration_data.py` | 2.1 & 2.2 | Construit un échantillon de 128–256 textes représentatifs (code, docs, darija) sans secrets (nettoyés via `brique5_sec_eval/hygiene.py`). |
-| `quantize_gptq.py` | 2.1 & 2.2 | Effectue la **quantification INT4 manuelle par GPTQ** (ex. `gptqmodel`/`AutoGPTQ`, `bits=4, group_size=128`) sur `moteur_darija/` → `moteur_darija_gptq/` (~5,5 Go). |
-| `compare_perplexity.py` | 2.1 & 2.2 | Calcule et compare la perplexité + l'empreinte mémoire avant (FP16, 15,2 Go) et après (GPTQ INT4, ~5,5 Go). |
-| `launch_vllm.ipynb` | 2.3 | Démarre `vllm serve` sur Colab avec `--quantization gptq`, `--enable-lora --lora-modules iliacode=...`, `--max-model-len 8192`, `--gpu-memory-utilization 0.9`, `--block-size 16`, `--max-num-seqs 32`, `--api-key "$CLE_ILIACODE"`, + tunnel d'accès sécurisé. |
-| `client_vllm.py` | 2.4 | `formulaire(messages, type_demande, schema_json)` (lit `reglages.json`) et `demander(...)` (appel HTTP avec `Bearer $CLE_ILIACODE` + support streaming et `guided_json`). |
-| `choix_moteur.md` & `bench_30req.py` | 2.4 | Justification 7 étapes de `Qwen2.5-Coder-7B-Instruct` + script envoyant 1 puis 30 requêtes en parallèle (rapport ms/token, tokens/s, VRAM). |
+| `calibration_data.py` | 2.1 | Construit un échantillon de 128–256 textes représentatifs (code, docs, darija) sans secrets (nettoyés via `brique5_sec_eval/hygiene.py`). |
+| `quantize_gptq.py` | 2.1 | Effectue la **quantification INT4 manuelle par GPTQ** (ex. `gptqmodel`/`AutoGPTQ`, `bits=4, group_size=128`) sur `moteur_darija/` → `moteur_darija_gptq/` (~5,5 Go). |
+| `compare_perplexity.py` | 2.1 | Calcule et compare la perplexité + l'empreinte mémoire avant (FP16, 15,2 Go) et après (GPTQ INT4, ~5,5 Go). |
+| `launch_vllm.ipynb` | 2.2 | Démarre `vllm serve` sur Colab avec `--quantization gptq`, `--enable-lora --lora-modules iliacode=...`, `--max-model-len 8192`, `--gpu-memory-utilization 0.9`, `--block-size 16`, `--max-num-seqs 32`, `--api-key "$CLE_ILIACODE"`, + tunnel d'accès sécurisé (`cloudflared`). |
+| `client_vllm.py` | 2.3 | `formulaire(messages, type_demande, schema_json)` (lit `reglages.json`) et `demander(...)` (appel HTTP avec `Bearer $CLE_ILIACODE` + support streaming et `guided_json`). |
+| `choix_moteur.md` & `bench_30req.py` | 2.3 | Justification 7 étapes de `Qwen2.5-Coder-7B-Instruct` + script envoyant 1 puis 30 requêtes en parallèle (rapport ms/token, tokens/s, VRAM). |
 
 ---
 
-### Brique 3 — `brique3_rag/` (**4 personnes — J8 → J10**)
+### Brique 3 — `brique3_rag/` (**5 personnes — J8 → J10**)
 | Fichier | Personne | Ce qu'il faut implémenter dedans |
 | :--- | :---: | :--- |
 | `depot_entreprise/*` & `acl_policy.json` | 3.1 | Mini-projet Python réaliste (`tickets/`, `facturation/`, `tests/` avec 2 échecs volontaires, `docs/` FR/EN/Darija, dossier confidentiel `deploiement/`) + table des rôles autorisés par dossier. |
 | `chunker.py` | 3.2 | `decouper_depot(depot_dir, acl_path)` : coupe par fonction Python (`ast`) / section Markdown (≤ 450 tokens, overlap 50), calcule le hash SHA-256 pour réindexation incrémentale et retourne les fiches `{id, source, lignes, acces, hash, texte}`. |
 | `index_hybride.py` | 3.3 | Charge **`Qwen3-Embedding-0.6B`**, construit et sauvegarde la base vectorielle **ChromaDB** (cosinus) + l'index **BM25**, et implémente la fusion **RRF ($k=60$)**. |
 | `rag_service.py` | 3.4 | `search_rag(query, role, top_k=3) -> dict` : applique le **pré-filtre ACL AVANT classement** (filtre métadonnées ChromaDB + BM25), exécute ChromaDB + BM25 + RRF, et retourne les passages avec `score_chroma`, `score_bm25`, `score_rrf`, `source`, `lignes`, et `passages_filtres_acl`. |
-| `paires_gold.json` & `eval_recall.py` | 3.4 | ~20 paires `(question, passage_attendu)` en FR/EN/Darija + calcul de `recall@1`, `recall@3`, `recall@5` comparant ChromaDB seul, BM25 seul et Hybride RRF. |
+| `paires_gold.json` & `eval_recall.py` | 3.5 | ~20 paires `(question, passage_attendu)` en FR/EN/Darija + calcul de `recall@1`, `recall@3`, `recall@5` comparant ChromaDB seul, BM25 seul et Hybride RRF. |
 
 ---
 
