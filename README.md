@@ -213,7 +213,7 @@ Chaque équipe travaille d'abord sur une **version de départ** (le modèle `Qwe
 
 3. **Lire ses consignes et remplir ses fichiers `# A implementer` :**
    - Ouvrir `README.md` (son rôle + ses jours) et `STRUCTURE_FICHIERS.md` (la liste exacte de ses fichiers).
-   - Lire `shared/schemas.py` et `shared/config.py` pour garder **exactement les mêmes noms de champs**.
+   - Lire `shared/FORMATS.txt` et `shared/config.py` pour garder **exactement les mêmes noms de clés** dans vos dictionnaires Python.
    - Remplir ses fichiers `.py` / `.ipynb` / `.json` (ou proposer son Frontend librement dans `brique6_platform/frontend/`).
 
 4. **Tester puis envoyer sur sa branche :**

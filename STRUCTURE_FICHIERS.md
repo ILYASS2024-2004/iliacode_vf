@@ -47,7 +47,7 @@ iliacode_vf/
 ├── shared/                                # Formats communs utilisés par toutes les briques
 │   ├── __init__.py
 │   ├── config.py                          # Lecture .env, chemins des dossiers, constantes globales
-│   └── schemas.py                         # Modèles Pydantic partagés (entrées/sorties entre B1..B6)
+│   └── FORMATS.txt                        # Exemples simples des 5 dictionnaires Python attendus entre briques (rien à coder)
 │
 ├── brique1_nlp/                           # [5 pers. | J1 -> J4] Nettoyage UTF-8, Darija, LoRA & Températures
 │   ├── __init__.py
@@ -165,7 +165,7 @@ iliacode_vf/
 | Fichier | Ce qu'il faut implémenter dedans |
 | :--- | :--- |
 | `shared/config.py` | Charge `.env` (`CLE_ILIACODE`, `URL_COLAB_VLLM`), définit les chemins (`DEPOT_DIR`, `REGLAGES_PATH`, `LOGS_DIR`). |
-| `shared/schemas.py` | Définit les classes Pydantic partagées : `PreprocessResult`, `GuardResult`, `PassageRAG`, `ToolCall`, `AgentEvent`, `ChatRequest`. |
+| `shared/FORMATS.txt` | Fichier texte simple à lire (rien à importer) montrant les noms exacts des clés Python attendues entre B1, B3, B4, B5 et B6. |
 
 ---
 
